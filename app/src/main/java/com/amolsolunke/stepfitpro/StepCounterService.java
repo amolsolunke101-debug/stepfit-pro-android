@@ -171,9 +171,10 @@ public class StepCounterService extends Service implements SensorEventListener {
 
         if (!today.equals(savedDate)) {
             saveDayIfNeeded(today, savedDate, todaySteps);
-            todaySteps = 0L;
-            baseSteps = rawSteps;
-            lastRaw = rawSteps;
+            StepSensorMath.Result rollover = StepSensorMath.rollover(rawSteps, lastRaw);
+            todaySteps = rollover.todaySteps;
+            baseSteps = rollover.baseSteps;
+            lastRaw = rollover.lastRaw;
         } else {
             StepSensorMath.Result update = StepSensorMath.update(
                     rawSteps, todaySteps, baseSteps, lastRaw);
@@ -185,7 +186,7 @@ public class StepCounterService extends Service implements SensorEventListener {
         prefs.edit()
                 .putLong("today_steps", todaySteps)
                 .putLong("base_steps", baseSteps)
-                .putLong("last_raw", rawSteps)
+                .putLong("last_raw", lastRaw)
                 .putString("date", today)
                 .putBoolean("sensor_available", true)
                 .putBoolean("sensor_registered", true)
