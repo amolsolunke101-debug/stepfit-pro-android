@@ -1,5 +1,5 @@
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require("@firebase/rules-unit-testing");
-const { doc, setDoc, getDoc, updateDoc, serverTimestamp } = require("firebase/firestore");
+const { doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp } = require("firebase/firestore");
 const fs = require("fs");
 
 const PROJECT_ID = "demo-stepfit-rules";
@@ -231,5 +231,74 @@ describe("StepFit PRO challenge score rules", () => {
     const scorePath = `challenges/${CHALLENGE_ID}/dailyProgress/${ENTRY_ID}`;
     await assertSucceeds(getDoc(doc(alice, scorePath)));
     await assertFails(getDoc(doc(bob, scorePath)));
+  });
+});
+
+
+describe("StepFit PRO admin and account-isolation rules", () => {
+  it("allows users to read only their own profile while administrators can read user profiles", async () => {
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "users/alice"), { uid: "alice", name: "Alice" });
+      await setDoc(doc(context.firestore(), "users/bob"), { uid: "bob", name: "Bob" });
+    });
+
+    const alice = env.authenticatedContext("alice").firestore();
+    const admin = env.authenticatedContext("owner", { admin: true }).firestore();
+    await assertFails(getDoc(doc(alice, "users/bob")));
+    await assertSucceeds(getDoc(doc(alice, "users/alice")));
+    await assertSucceeds(getDoc(doc(admin, "users/bob")));
+  });
+
+  it("prevents ordinary users from deleting another profile while administrators can manage it", async () => {
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "users/bob"), { uid: "bob", name: "Bob" });
+    });
+
+    const alice = env.authenticatedContext("alice").firestore();
+    const admin = env.authenticatedContext("owner", { admin: true }).firestore();
+    await assertFails(deleteDoc(doc(alice, "users/bob")));
+    await assertSucceeds(deleteDoc(doc(admin, "users/bob")));
+  });
+
+  it("restricts challenge creation and deletion to administrators", async () => {
+    await seedChallengeAndScore();
+    const alice = env.authenticatedContext("alice").firestore();
+    const admin = env.authenticatedContext("owner", { admin: true }).firestore();
+
+    await assertFails(setDoc(doc(alice, "challenges/new-challenge"), {
+      name: "Unauthorized challenge",
+      participantUids: []
+    }));
+    await assertSucceeds(setDoc(doc(admin, "challenges/admin-challenge"), {
+      name: "Admin challenge",
+      participantUids: []
+    }));
+    await assertFails(deleteDoc(doc(alice, `challenges/${CHALLENGE_ID}`)));
+    await assertSucceeds(deleteDoc(doc(admin, `challenges/${CHALLENGE_ID}`)));
+  });
+
+  it("restricts leaderboard writes to administrators", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    const admin = env.authenticatedContext("owner", { admin: true }).firestore();
+    const board = { title: "Weekly board", updatedAt: serverTimestamp() };
+
+    await assertFails(setDoc(doc(alice, "leaderboards/weekly"), board));
+    await assertSucceeds(setDoc(doc(admin, "leaderboards/weekly"), board));
+  });
+
+  it("allows administrators to create blocked user records but rejects self-service blocking", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    const admin = env.authenticatedContext("owner", { admin: true }).firestore();
+
+    await assertFails(setDoc(doc(alice, "users/alice"), {
+      uid: "alice",
+      name: "Alice",
+      blocked: true
+    }));
+    await assertSucceeds(setDoc(doc(admin, "users/bob"), {
+      uid: "bob",
+      name: "Bob",
+      blocked: true
+    }));
   });
 });
