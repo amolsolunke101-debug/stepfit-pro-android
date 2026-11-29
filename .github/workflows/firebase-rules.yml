@@ -30,5 +30,6 @@ jobs:
           node -e "const report = require('./npm-audit.json'); const counts = report.metadata?.vulnerabilities || {}; console.log('Full dependency audit:', JSON.stringify(counts)); for (const [name, item] of Object.entries(report.vulnerabilities || {})) { const via = (item.via || []).map(v => typeof v === 'string' ? v : (v.title + ' [' + (v.url || 'no advisory URL') + ']')).join('; '); console.log(item.severity, name, 'direct=' + item.isDirect, 'range=' + item.range, 'via=' + via, 'fix=' + JSON.stringify(item.fixAvailable)); }"
           npm audit --omit=dev --json > npm-audit-production.json || true
           node -e "const report = require('./npm-audit-production.json'); console.log('Production-only dependency audit:', JSON.stringify(report.metadata?.vulnerabilities || {}));"
+          npm ls --all @grpc/grpc-js @opentelemetry/core @google-cloud/pubsub archiver archiver-utils exegesis gaxios gcp-metadata glob google-gax minimatch mocha rimraf uuid zip-stream || true
       - name: Run Firestore rules tests in emulator
         run: npm run test:rules
