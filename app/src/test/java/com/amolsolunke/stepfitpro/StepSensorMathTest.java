@@ -67,4 +67,36 @@ public class StepSensorMathTest {
         assertEquals(-1L, result.baseSteps);
         assertEquals(Long.MAX_VALUE, result.lastRaw);
     }
+    @Test
+    public void firstCumulativeEventAfterMidnightCountsOnlyTheNewDayDelta() {
+        StepSensorMath.Result result = StepSensorMath.rollover(10_003L, 10_000L);
+        assertEquals(3L, result.todaySteps);
+        assertEquals(10_000L, result.baseSteps);
+        assertEquals(10_003L, result.lastRaw);
+    }
+
+    @Test
+    public void unchangedCounterAtMidnightStartsAtZero() {
+        StepSensorMath.Result result = StepSensorMath.rollover(10_000L, 10_000L);
+        assertEquals(0L, result.todaySteps);
+        assertEquals(10_000L, result.baseSteps);
+        assertEquals(10_000L, result.lastRaw);
+    }
+
+    @Test
+    public void hardwareResetAtMidnightEstablishesANewBaseline() {
+        StepSensorMath.Result result = StepSensorMath.rollover(7L, 10_000L);
+        assertEquals(0L, result.todaySteps);
+        assertEquals(7L, result.baseSteps);
+        assertEquals(7L, result.lastRaw);
+    }
+
+    @Test
+    public void missingPreviousBaselineStartsAtZeroForTheNewDay() {
+        StepSensorMath.Result result = StepSensorMath.rollover(700L, -1L);
+        assertEquals(0L, result.todaySteps);
+        assertEquals(700L, result.baseSteps);
+        assertEquals(700L, result.lastRaw);
+    }
+
 }
