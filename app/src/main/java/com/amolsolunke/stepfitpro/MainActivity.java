@@ -108,6 +108,12 @@ public class MainActivity extends Activity {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
 
+    private float getValidatedMeasurement(String key, float fallback) {
+        float stored = prefs.getFloat(key, fallback);
+        if (!StepFitSettingsValidator.isValidMeasurement(key, stored)) return fallback;
+        return stored;
+    }
+
     private int dp(float v) {
         return (int) (v * getResources().getDisplayMetrics().density + .5f);
     }
@@ -476,8 +482,8 @@ public class MainActivity extends Activity {
     private void showHome() {
         long steps = getSteps();
         int goal = prefs.getInt("goal", 0);
-        float weight = prefs.getFloat("weight", 70f);
-        float stride = prefs.getFloat("stride", 75f);
+        float weight = getValidatedMeasurement("weight", 70f);
+        float stride = getValidatedMeasurement("stride", 75f);
         double distanceKm = steps * stride / 100000.0;
         double calories = steps * weight * 0.0004;
         addCard(t(6), String.format(Locale.US, "%,d", steps));
@@ -621,8 +627,8 @@ public class MainActivity extends Activity {
         syncButton.setOnClickListener(v -> {
             StepFitCloud.syncProfile(prefs.getString("profile_name",""), prefs.getString("profile_age",""),
                 prefs.getString("profile_gender",""), (ok, message) -> runOnUiThread(() -> Toast.makeText(this,message,Toast.LENGTH_LONG).show()));
-            StepFitCloud.saveDailyStats(getSteps(), getSteps()*prefs.getFloat("stride",75f)/100000.0,
-                getSteps()*prefs.getFloat("weight",70f)*0.0004, (ok,message) -> runOnUiThread(() -> Toast.makeText(this,message,Toast.LENGTH_LONG).show()));
+            StepFitCloud.saveDailyStats(getSteps(), getSteps()*getValidatedMeasurement("stride",75f)/100000.0,
+                getSteps()*getValidatedMeasurement("weight",70f)*0.0004, (ok,message) -> runOnUiThread(() -> Toast.makeText(this,message,Toast.LENGTH_LONG).show()));
         });
         content.addView(syncButton, lp(-1, 50));
         if (auth != null && auth.getCurrentUser() != null) {
@@ -694,13 +700,22 @@ public class MainActivity extends Activity {
 
     private void editDecimal(String title, String key, float value) {
         EditText input = new EditText(this); input.setInputType(8194);
-        input.setText(String.valueOf(prefs.getFloat(key, value)));
+        input.setText(String.valueOf(getValidatedMeasurement(key, value)));
         new AlertDialog.Builder(this).setTitle(title).setView(input)
             .setNegativeButton(t(14), null)
             .setPositiveButton(t(13), (d, w) -> {
-                try { float n = Float.parseFloat(input.getText().toString().trim());
-                    if (n > 0) { prefs.edit().putFloat(key, n).apply(); showPage(page); }
-                } catch (Exception ignored) {}
+                try {
+                    float n = Float.parseFloat(input.getText().toString().trim());
+                    if (!StepFitSettingsValidator.isValidMeasurement(key, n)) {
+                        String range = "weight".equals(key) ? "1 to 500 kg" : "1 to 250 cm";
+                        Toast.makeText(this, "Enter a finite value from " + range + ".", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    prefs.edit().putFloat(key, n).apply();
+                    showPage(page);
+                } catch (NumberFormatException ignored) {
+                    Toast.makeText(this, "Enter a valid number.", Toast.LENGTH_LONG).show();
+                }
             }).show();
     }
 
