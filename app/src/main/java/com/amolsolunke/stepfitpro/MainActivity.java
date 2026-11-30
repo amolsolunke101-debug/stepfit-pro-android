@@ -439,6 +439,7 @@ public class MainActivity extends Activity {
 
     private void showPage(int selectedPage) {
         if (content == null) return;
+        archivePreviousDayIfNeeded();
         page = selectedPage; content.removeAllViews();
         switch (page) {
             case 0: showHome(); break;
@@ -449,7 +450,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void archivePreviousDayIfNeeded() {
+        String savedDate = prefs.getString("date", "");
+        String currentDate = today();
+        if (savedDate.isEmpty() || savedDate.equals(currentDate)) return;
+
+        Object stored = prefs.getAll().get("today_steps");
+        long previousSteps = stored instanceof Number ? ((Number) stored).longValue() : 0L;
+        prefs.edit().putLong("history_" + savedDate, Math.max(0L, previousSteps)).apply();
+    }
+
     private long getSteps() {
+        // A previous day's stored total must not appear as today's count while
+        // waiting for the first sensor event after midnight.
+        String savedDate = prefs.getString("date", "");
+        if (!savedDate.isEmpty() && !savedDate.equals(today())) return 0L;
+
         // Read both legacy Integer and current Long preferences without
         // imposing an artificial Integer.MAX_VALUE ceiling on daily steps.
         Object stored = prefs.getAll().get("today_steps");
@@ -630,8 +646,10 @@ public class MainActivity extends Activity {
             .setTitle(t(19)).setMessage("Reset today's step count?")
             .setNegativeButton(t(14), null)
             .setPositiveButton("Reset", (d, w) -> {
+                // Mark the new day before resetting so the service cannot
+                // overwrite yesterday's already-archived history with zero.
                 prefs.edit().putLong("today_steps", 0L).putLong("base_steps", -1L)
-                    .putLong("last_raw", -1L).apply();
+                    .putLong("last_raw", -1L).putString("date", today()).apply();
                 showPage(0);
             }).show());
         content.addView(resetButton, lp(-1, 50));

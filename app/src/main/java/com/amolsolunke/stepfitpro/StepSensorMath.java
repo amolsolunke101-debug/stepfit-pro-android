@@ -48,6 +48,19 @@ final class StepSensorMath {
         return new Result(total, base, raw);
     }
 
+    /**
+     * Starts a new daily total from the last cumulative sensor reading.
+     * If the counter has continued, the first event's delta belongs to the new
+     * day; if the hardware reset or no baseline exists, establish a fresh base.
+     */
+    static Result rollover(long rawSteps, long lastRaw) {
+        long raw = Math.max(0L, rawSteps);
+        if (lastRaw < 0L || raw < lastRaw) {
+            return new Result(0L, raw, raw);
+        }
+        return new Result(raw - lastRaw, lastRaw, raw);
+    }
+
     private static long nonNegativeDifference(long raw, long base) {
         if (base < 0L && raw > Long.MAX_VALUE + base) {
             return Long.MAX_VALUE;
