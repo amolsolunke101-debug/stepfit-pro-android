@@ -646,8 +646,10 @@ public class MainActivity extends Activity {
             .setTitle(t(19)).setMessage("Reset today's step count?")
             .setNegativeButton(t(14), null)
             .setPositiveButton("Reset", (d, w) -> {
+                // Mark the new day before resetting so the service cannot
+                // overwrite yesterday's already-archived history with zero.
                 prefs.edit().putLong("today_steps", 0L).putLong("base_steps", -1L)
-                    .putLong("last_raw", -1L).apply();
+                    .putLong("last_raw", -1L).putString("date", today()).apply();
                 showPage(0);
             }).show());
         content.addView(resetButton, lp(-1, 50));
