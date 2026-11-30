@@ -54,5 +54,7 @@ public class StepFitSettingsValidatorTest {
         assertEquals(70.0f, StepFitSettingsValidator.validWeightOrDefault(900.0f), 0.0f);
         assertEquals(75.0f, StepFitSettingsValidator.validStrideOrDefault(Float.POSITIVE_INFINITY), 0.0f);
         assertEquals(75.0f, StepFitSettingsValidator.validStrideOrDefault(0.0f), 0.0f);
+        assertEquals(73.5f, StepFitSettingsValidator.validWeightOrDefault(73.5f), 0.0f);
+        assertEquals(82.5f, StepFitSettingsValidator.validStrideOrDefault(82.5f), 0.0f);
     }
 }
