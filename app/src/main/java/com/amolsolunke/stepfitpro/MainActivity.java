@@ -110,8 +110,9 @@ public class MainActivity extends Activity {
 
     private float getValidatedMeasurement(String key, float fallback) {
         float stored = prefs.getFloat(key, fallback);
-        if (!StepFitSettingsValidator.isValidMeasurement(key, stored)) return fallback;
-        return stored;
+        if ("weight".equals(key)) return StepFitSettingsValidator.validWeightOrDefault(stored);
+        if ("stride".equals(key)) return StepFitSettingsValidator.validStrideOrDefault(stored);
+        return fallback;
     }
 
     private int dp(float v) {
