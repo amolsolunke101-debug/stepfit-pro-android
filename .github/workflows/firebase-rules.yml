@@ -24,6 +24,19 @@ jobs:
           node-version: '24'
       - name: Install test dependencies
         run: npm install
+      - name: Validate admin claim utility without credentials
+        run: |
+          node --check scripts/set-admin-claim.js
+          if node scripts/set-admin-claim.js >/tmp/stepfit-admin-usage.log 2>&1; then
+            echo "Expected the utility to reject a missing UID"
+            exit 1
+          fi
+          grep -q "Usage:" /tmp/stepfit-admin-usage.log
+          if env -u GOOGLE_APPLICATION_CREDENTIALS node scripts/set-admin-claim.js smoke-test-uid >/tmp/stepfit-admin-credentials.log 2>&1; then
+            echo "Expected the utility to reject missing credentials"
+            exit 1
+          fi
+          grep -q "Set GOOGLE_APPLICATION_CREDENTIALS" /tmp/stepfit-admin-credentials.log
       - name: Summarize dependency audit
         run: |
           npm audit --json > npm-audit.json || true
