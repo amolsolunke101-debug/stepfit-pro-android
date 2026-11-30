@@ -65,9 +65,8 @@ public class AdminActivity extends Activity {
     }
 
     private boolean sameAccount() {
-        return FirebaseAuth.getInstance().getCurrentUser() != null
-            && AdminActionPolicy.isSameAccount(ownerUid,
-                FirebaseAuth.getInstance().getCurrentUser().getUid());
+        com.google.firebase.auth.FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+        return current != null && AdminActionPolicy.isSameAccount(ownerUid, current.getUid());
     }
 
     private void verifyAndLoad() {

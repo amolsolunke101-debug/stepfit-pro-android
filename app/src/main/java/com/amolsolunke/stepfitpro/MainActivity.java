@@ -107,6 +107,11 @@ public class MainActivity extends Activity {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
 
+    private boolean isSameSignedInAccount(String expectedUid) {
+        com.google.firebase.auth.FirebaseUser current = auth == null ? null : auth.getCurrentUser();
+        return current != null && AdminActionPolicy.isSameAccount(expectedUid, current.getUid());
+    }
+
     private int dp(float v) {
         return (int) (v * getResources().getDisplayMetrics().density + .5f);
     }
@@ -559,14 +564,12 @@ public class MainActivity extends Activity {
         if (auth != null && auth.getCurrentUser() != null) {
             final String adminCheckUid = auth.getCurrentUser().getUid();
             StepFitCloud.isAdmin((allowed, message) -> runOnUiThread(() -> {
-                if (!allowed || isFinishing() || auth == null || auth.getCurrentUser() == null
-                        || !AdminActionPolicy.isSameAccount(adminCheckUid, auth.getCurrentUser().getUid())
+                if (!allowed || isFinishing() || !isSameSignedInAccount(adminCheckUid)
                         || content == null || page != 4 || content.indexOfChild(syncButton) < 0) return;
                 Button adminButton = new Button(this);
                 adminButton.setText("Admin Panel");
                 adminButton.setOnClickListener(v -> {
-                    if (auth != null && auth.getCurrentUser() != null
-                            && AdminActionPolicy.isSameAccount(adminCheckUid, auth.getCurrentUser().getUid())) {
+                    if (isSameSignedInAccount(adminCheckUid)) {
                         startActivity(new Intent(this, AdminActivity.class));
                     } else {
                         Toast.makeText(this, "Please sign in again.", Toast.LENGTH_LONG).show();
