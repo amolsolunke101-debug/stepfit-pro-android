@@ -555,6 +555,26 @@ public class MainActivity extends Activity {
                 getSteps()*prefs.getFloat("weight",70f)*0.0004, (ok,message) -> runOnUiThread(() -> Toast.makeText(this,message,Toast.LENGTH_LONG).show()));
         });
         content.addView(syncButton, lp(-1, 50));
+        // Show administrator tools only after a refreshed Firebase custom claim.
+        if (auth != null && auth.getCurrentUser() != null) {
+            final String adminCheckUid = auth.getCurrentUser().getUid();
+            StepFitCloud.isAdmin((allowed, message) -> runOnUiThread(() -> {
+                if (!allowed || isFinishing() || auth == null || auth.getCurrentUser() == null
+                        || !AdminActionPolicy.isSameAccount(adminCheckUid, auth.getCurrentUser().getUid())
+                        || content == null || page != 4 || content.indexOfChild(syncButton) < 0) return;
+                Button adminButton = new Button(this);
+                adminButton.setText("Admin Panel");
+                adminButton.setOnClickListener(v -> {
+                    if (auth != null && auth.getCurrentUser() != null
+                            && AdminActionPolicy.isSameAccount(adminCheckUid, auth.getCurrentUser().getUid())) {
+                        startActivity(new Intent(this, AdminActivity.class));
+                    } else {
+                        Toast.makeText(this, "Please sign in again.", Toast.LENGTH_LONG).show();
+                    }
+                });
+                content.addView(adminButton, content.indexOfChild(syncButton) + 1, lp(-1, 50));
+            }));
+        }
         if (auth != null && auth.getCurrentUser() != null) {
             TextView account = text("Signed in: " + auth.getCurrentUser().getEmail(), 13, Color.WHITE, false);
             content.addView(account, lp(-1, 44));
