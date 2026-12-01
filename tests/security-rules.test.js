@@ -1,5 +1,6 @@
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require("@firebase/rules-unit-testing");
-const { doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp } = require("firebase/firestore");
+const { doc, setDoc, getDoc, getDocs, collection, query, orderBy, documentId,
+  whereGreaterThanOrEqualTo, whereLessThanOrEqualTo, limit, updateDoc, deleteDoc, serverTimestamp } = require("firebase/firestore");
 const fs = require("fs");
 
 const PROJECT_ID = "demo-stepfit-rules";
@@ -234,7 +235,6 @@ describe("StepFit PRO challenge score rules", () => {
   });
 });
 
-
 describe("StepFit PRO admin and account-isolation rules", () => {
   it("allows users to read only their own profile while administrators can read user profiles", async () => {
     await env.withSecurityRulesDisabled(async context => {
@@ -247,6 +247,29 @@ describe("StepFit PRO admin and account-isolation rules", () => {
     await assertFails(getDoc(doc(alice, "users/bob")));
     await assertSucceeds(getDoc(doc(alice, "users/alice")));
     await assertSucceeds(getDoc(doc(admin, "users/bob")));
+  });
+
+  it("allows only administrators to run the user-list and name-prefix queries used by AdminActivity", async () => {
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "users/alice"), { uid: "alice", name: "Alice" });
+      await setDoc(doc(context.firestore(), "users/bob"), { uid: "bob", name: "Bob" });
+    });
+
+    const alice = env.authenticatedContext("alice").firestore();
+    const admin = env.authenticatedContext("owner", { admin: true }).firestore();
+    const userListQuery = query(collection(alice, "users"), orderBy(documentId()), limit(25));
+    const adminListQuery = query(collection(admin, "users"), orderBy(documentId()), limit(25));
+    const adminNameSearchQuery = query(
+      collection(admin, "users"),
+      orderBy("name"),
+      whereGreaterThanOrEqualTo("name", "Al"),
+      whereLessThanOrEqualTo("name", "Al\\uf8ff"),
+      limit(25)
+    );
+
+    await assertFails(getDocs(userListQuery));
+    await assertSucceeds(getDocs(adminListQuery));
+    await assertSucceeds(getDocs(adminNameSearchQuery));
   });
 
   it("prevents ordinary users from deleting another profile while administrators can manage it", async () => {
