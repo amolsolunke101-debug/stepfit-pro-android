@@ -1,0 +1,50 @@
+name: Firebase Security Rules Tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'fix/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  rules-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test dependencies from lockfile
+        run: npm ci
+      - name: Validate admin claim utility without credentials
+        run: |
+          node --check scripts/set-admin-claim.js
+          if node scripts/set-admin-claim.js >/tmp/stepfit-admin-usage.log 2>&1; then
+            echo "Expected the utility to reject a missing UID"
+            exit 1
+          fi
+          grep -q "Usage:" /tmp/stepfit-admin-usage.log
+          if env -u GOOGLE_APPLICATION_CREDENTIALS node scripts/set-admin-claim.js smoke-test-uid >/tmp/stepfit-admin-credentials.log 2>&1; then
+            echo "Expected the utility to reject missing credentials"
+            exit 1
+          fi
+          grep -q "Set GOOGLE_APPLICATION_CREDENTIALS" /tmp/stepfit-admin-credentials.log
+      - name: Summarize dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const report = require('./npm-audit.json'); const counts = report.metadata?.vulnerabilities || {}; console.log('Full dependency audit:', JSON.stringify(counts)); for (const [name, item] of Object.entries(report.vulnerabilities || {})) { const via = (item.via || []).map(v => typeof v === 'string' ? v : (v.title + ' [' + (v.url || 'no advisory URL') + ']')).join('; '); console.log(item.severity, name, 'direct=' + item.isDirect, 'range=' + item.range, 'via=' + via, 'fix=' + JSON.stringify(item.fixAvailable)); }"
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node -e "const report = require('./npm-audit-production.json'); console.log('Production-only dependency audit:', JSON.stringify(report.metadata?.vulnerabilities || {}));"
+          npm ls --all @grpc/grpc-js @opentelemetry/core @google-cloud/pubsub archiver archiver-utils exegesis gaxios gcp-metadata glob google-gax minimatch mocha rimraf uuid zip-stream || true
+      - name: Preview non-breaking dependency audit fixes
+        run: npm audit fix --dry-run || true
+      - name: Run Firestore rules tests in emulator
+        run: npm run test:rules

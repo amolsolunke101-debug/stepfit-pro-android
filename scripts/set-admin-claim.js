@@ -9,7 +9,8 @@
  * Usage:
  *   GOOGLE_APPLICATION_CREDENTIALS="/secure/path/service-account.json" node scripts/set-admin-claim.js FIREBASE_AUTH_UID
  */
-const admin = require("firebase-admin");
+const { applicationDefault, initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 
 const uid = process.argv[2];
 const revoke = process.argv[3] === "--revoke";
@@ -22,16 +23,17 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   process.exit(1);
 }
 
-admin.initializeApp({ credential: admin.credential.applicationDefault() });
+initializeApp({ credential: applicationDefault() });
+const auth = getAuth();
 
 (async () => {
   try {
-    const user = await admin.auth().getUser(uid);
+    const user = await auth.getUser(uid);
     const existing = user.customClaims || {};
     const claims = { ...existing };
     if (revoke) delete claims.admin;
     else claims.admin = true;
-    await admin.auth().setCustomUserClaims(uid, claims);
+    await auth.setCustomUserClaims(uid, claims);
     console.log(revoke ? "Admin claim revoked from:" : "Admin claim assigned to:", uid);
     console.log("The user must sign out and sign in again (or refresh the ID token) for the claim to appear.");
   } catch (error) {

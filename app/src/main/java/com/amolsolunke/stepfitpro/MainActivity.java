@@ -294,6 +294,8 @@ public class MainActivity extends Activity {
         }
     }
 
+    // The legacy two-argument overload is used only below API 33, where receiver flags do not exist.
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override
     protected void onResume() {
         super.onResume();
