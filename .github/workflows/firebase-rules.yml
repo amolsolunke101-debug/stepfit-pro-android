@@ -30,7 +30,7 @@ jobs:
           cp package-lock.json "$RUNNER_TEMP/stepfit-package-lock.json"
           branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           git fetch origin "$branch"
-          git checkout -B "$branch" FETCH_HEAD
+          git checkout -f -B "$branch" FETCH_HEAD
           cp "$RUNNER_TEMP/stepfit-package-lock.json" package-lock.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
