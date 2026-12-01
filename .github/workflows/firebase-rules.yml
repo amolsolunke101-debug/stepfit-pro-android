@@ -44,5 +44,7 @@ jobs:
           npm audit --omit=dev --json > npm-audit-production.json || true
           node -e "const report = require('./npm-audit-production.json'); console.log('Production-only dependency audit:', JSON.stringify(report.metadata?.vulnerabilities || {}));"
           npm ls --all @grpc/grpc-js @opentelemetry/core @google-cloud/pubsub archiver archiver-utils exegesis gaxios gcp-metadata glob google-gax minimatch mocha rimraf uuid zip-stream || true
+      - name: Preview non-breaking dependency audit fixes
+        run: npm audit fix --dry-run || true
       - name: Run Firestore rules tests in emulator
         run: npm run test:rules
