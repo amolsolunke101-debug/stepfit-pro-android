@@ -263,7 +263,7 @@ describe("StepFit PRO admin and account-isolation rules", () => {
       collection(admin, "users"),
       orderBy("name"),
       whereGreaterThanOrEqualTo("name", "Al"),
-      whereLessThanOrEqualTo("name", "Al\\uf8ff"),
+      whereLessThanOrEqualTo("name", "Al\uf8ff"),
       limit(25)
     );
 
