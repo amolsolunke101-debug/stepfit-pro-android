@@ -1,6 +1,6 @@
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require("@firebase/rules-unit-testing");
 const { doc, setDoc, getDoc, getDocs, collection, query, orderBy, documentId,
-  whereGreaterThanOrEqualTo, whereLessThanOrEqualTo, limit, updateDoc, deleteDoc, serverTimestamp } = require("firebase/firestore");
+  where, limit, updateDoc, deleteDoc, serverTimestamp } = require("firebase/firestore");
 const fs = require("fs");
 
 const PROJECT_ID = "demo-stepfit-rules";
@@ -262,7 +262,7 @@ describe("StepFit PRO admin and account-isolation rules", () => {
     const adminNameSearchQuery = query(
       collection(admin, "users"),
       orderBy("name"),
-      whereGreaterThanOrEqualTo("name", "Al"),
+      where("name", ">=", "Al"),
       whereLessThanOrEqualTo("name", "Al\uf8ff"),
       limit(25)
     );
