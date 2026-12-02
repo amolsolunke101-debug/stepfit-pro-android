@@ -29,8 +29,8 @@ public class AdminActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        ownerUid = FirebaseAuth.getInstance().getCurrentUser() == null ? null
-            : FirebaseAuth.getInstance().getCurrentUser().getUid();
+        com.google.firebase.auth.FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+        ownerUid = current == null ? null : current.getUid();
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -71,11 +71,8 @@ public class AdminActivity extends Activity {
 
     private void verifyAndLoad() {
         if (!sameAccount()) { deny(); return; }
-        StepFitCloud.isAdmin((allowed, message) -> runOnUiThread(() -> {
-            if (isFinishing()) return;
-            if (!allowed || !sameAccount()) { deny(); return; }
-            loadUsers(true);
-        }));
+        // loadUsers refreshes the custom claim before every list/search page.
+        loadUsers(true);
     }
 
     private void deny() {
@@ -95,12 +92,31 @@ public class AdminActivity extends Activity {
     private void loadUsers(boolean reset) {
         if (!sameAccount()) { deny(); return; }
         if (loading) return;
+        loading = true;
+        moreButton.setEnabled(false);
+
+        // A custom claim can be revoked while this screen is open. Refresh it
+        // before every page request, including pagination and name searches;
+        // Firestore rules remain the authoritative access-control boundary.
+        StepFitCloud.isAdmin((allowed, message) -> runOnUiThread(() -> {
+            if (isFinishing()) {
+                loading = false;
+                return;
+            }
+            if (!allowed || !sameAccount()) {
+                loading = false;
+                deny();
+                return;
+            }
+            performLoadUsers(reset);
+        }));
+    }
+
+    private void performLoadUsers(boolean reset) {
         if (reset) {
             lastVisible = null;
             rows.removeAllViews();
         }
-        loading = true;
-        moreButton.setEnabled(false);
 
         Query query;
         if (searching) {
