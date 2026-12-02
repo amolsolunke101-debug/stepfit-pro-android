@@ -26,6 +26,7 @@ public class AdminActivity extends Activity {
     private boolean loading;
     private boolean searching;
     private String activeSearch = "";
+    private int requestGeneration;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -82,6 +83,7 @@ public class AdminActivity extends Activity {
 
     private void startSearch() {
         activeSearch = searchInput.getText().toString().trim();
+        requestGeneration++;
         searching = !activeSearch.isEmpty();
         lastVisible = null;
         rows.removeAllViews();
@@ -113,6 +115,7 @@ public class AdminActivity extends Activity {
     }
 
     private void performLoadUsers(boolean reset) {
+        final int requestId = requestGeneration;
         if (reset) {
             lastVisible = null;
             rows.removeAllViews();
@@ -134,6 +137,10 @@ public class AdminActivity extends Activity {
 
         query.get().addOnSuccessListener(snapshot -> {
             loading = false;
+            if (requestId != requestGeneration) {
+                loadUsers(true);
+                return;
+            }
             if (isFinishing() || !sameAccount()) { deny(); return; }
             if (!snapshot.isEmpty()) lastVisible = snapshot.getDocuments().get(snapshot.size() - 1);
             boolean hasMore = snapshot.size() == PAGE_SIZE;
@@ -148,6 +155,10 @@ public class AdminActivity extends Activity {
         }).addOnFailureListener(error -> {
             loading = false;
             moreButton.setEnabled(true);
+            if (requestId != requestGeneration) {
+                loadUsers(true);
+                return;
+            }
             if (isFinishing()) return;
             if (!sameAccount()) { deny(); return; }
             Toast.makeText(this,
