@@ -65,6 +65,10 @@ public class AdminActivity extends Activity {
         verifyAndLoad();
     }
 
+    private boolean activityUsable() {
+        return !isFinishing() && !isDestroyed();
+    }
+
     private boolean sameAccount() {
         com.google.firebase.auth.FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
         return current != null && AdminActionPolicy.isSameAccount(ownerUid, current.getUid());
@@ -101,7 +105,7 @@ public class AdminActivity extends Activity {
         // before every page request, including pagination and name searches;
         // Firestore rules remain the authoritative access-control boundary.
         StepFitCloud.isAdmin((allowed, message) -> runOnUiThread(() -> {
-            if (isFinishing()) {
+            if (!activityUsable()) {
                 loading = false;
                 return;
             }
@@ -141,7 +145,7 @@ public class AdminActivity extends Activity {
                 loadUsers(true);
                 return;
             }
-            if (isFinishing() || !sameAccount()) { deny(); return; }
+            if (!activityUsable() || !sameAccount()) { deny(); return; }
             if (!snapshot.isEmpty()) lastVisible = snapshot.getDocuments().get(snapshot.size() - 1);
             boolean hasMore = snapshot.size() == PAGE_SIZE;
             for (DocumentSnapshot doc : snapshot.getDocuments()) addUserRow(doc);
@@ -159,7 +163,7 @@ public class AdminActivity extends Activity {
                 loadUsers(true);
                 return;
             }
-            if (isFinishing()) return;
+            if (!activityUsable()) return;
             if (!sameAccount()) { deny(); return; }
             Toast.makeText(this,
                 "Could not load users: " + error.getLocalizedMessage(), Toast.LENGTH_LONG).show();
