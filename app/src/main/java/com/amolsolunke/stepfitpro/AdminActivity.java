@@ -209,7 +209,7 @@ public class AdminActivity extends Activity {
                 }
                 StepFitCloud.setUserBlocked(targetUid, !currentlyBlocked, (ok, message) ->
                     runOnUiThread(() -> {
-                        if (isFinishing()) return;
+                        if (!activityUsable()) return;
                         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
                         if (ok && sameAccount()) loadUsers(true);
                     }));
