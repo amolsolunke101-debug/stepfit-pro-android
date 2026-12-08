@@ -28,11 +28,18 @@ public final class StepFitCloud {
     }
 
     public static void syncProfile(String name, String age, String gender, Result result) {
-        String id = uid();
-        if (id == null) { result.done(false, "Sign in to sync your profile."); return; }
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            result.done(false, "Sign in to sync your profile.");
+            return;
+        }
+        // Capture identity once so a sign-out/account switch cannot turn the
+        // second getCurrentUser() into a null dereference or mix account data.
+        String id = currentUser.getUid();
+        String email = currentUser.getEmail();
         Map<String,Object> data = new HashMap<>();
         data.put("uid", id);
-        data.put("email", FirebaseAuth.getInstance().getCurrentUser().getEmail());
+        data.put("email", email == null ? "" : email);
         data.put("name", name == null ? "" : name);
         data.put("age", age == null ? "" : age);
         data.put("gender", gender == null ? "" : gender);
