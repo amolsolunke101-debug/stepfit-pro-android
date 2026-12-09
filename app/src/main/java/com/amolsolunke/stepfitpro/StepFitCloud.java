@@ -144,6 +144,12 @@ public final class StepFitCloud {
         }
         isAdmin((allowed, message) -> {
             if (!allowed) { result.done(false, "Only an authorized admin can create challenges."); return; }
+            // The admin check is asynchronous. Do not attribute a challenge to
+            // the UID captured before a sign-out/account switch.
+            if (!AdminActionPolicy.isSameAccount(id, uid())) {
+                result.done(false, "Account changed. Please try again.");
+                return;
+            }
             Map<String,Object> data = new HashMap<>();
             data.put("name", name.trim());
             data.put("description", description == null ? "" : description.trim());
