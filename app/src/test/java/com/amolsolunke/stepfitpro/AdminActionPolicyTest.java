@@ -6,9 +6,11 @@ import static org.junit.Assert.assertTrue;
 
 public class AdminActionPolicyTest {
     @Test
-    public void recognizesOnlyTheSameNonEmptyAccount() {
+    public void recognizesOnlyTheExactSameNonEmptyAccount() {
         assertTrue(AdminActionPolicy.isSameAccount("user-1", "user-1"));
         assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-2"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", " user-1"));
+        assertFalse(AdminActionPolicy.isSameAccount(" user-1", "user-1"));
         assertFalse(AdminActionPolicy.isSameAccount(null, "user-1"));
         assertFalse(AdminActionPolicy.isSameAccount("user-1", null));
         assertFalse(AdminActionPolicy.isSameAccount(" ", "user-1"));
@@ -22,6 +24,7 @@ public class AdminActionPolicyTest {
     @Test
     public void rejectsSelfManagementAndInvalidIds() {
         assertFalse(AdminActionPolicy.canManageTarget("admin-1", "admin-1"));
+        assertFalse(AdminActionPolicy.canManageTarget("admin-1", " admin-1"));
         assertFalse(AdminActionPolicy.canManageTarget("admin-1", null));
         assertFalse(AdminActionPolicy.canManageTarget(" ", "user-2"));
         assertFalse(AdminActionPolicy.canManageTarget("admin-1", "  "));
