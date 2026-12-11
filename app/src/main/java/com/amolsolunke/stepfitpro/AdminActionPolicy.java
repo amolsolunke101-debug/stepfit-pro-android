@@ -17,6 +17,8 @@ final class AdminActionPolicy {
     }
 
     private static boolean isPresent(String value) {
-        return value != null && !value.trim().isEmpty();
+        // Reject malformed identifiers with surrounding whitespace instead of
+        // silently normalizing an opaque Firebase UID.
+        return value != null && !value.isEmpty() && value.equals(value.trim());
     }
 }
