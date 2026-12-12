@@ -11,8 +11,12 @@ public class AdminActionPolicyTest {
         assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-2"));
         assertFalse(AdminActionPolicy.isSameAccount("user-1", " user-1"));
         assertFalse(AdminActionPolicy.isSameAccount(" user-1", "user-1"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1 "));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1\t"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1\n"));
         assertFalse(AdminActionPolicy.isSameAccount(null, "user-1"));
         assertFalse(AdminActionPolicy.isSameAccount("user-1", null));
+        assertFalse(AdminActionPolicy.isSameAccount("", "user-1"));
         assertFalse(AdminActionPolicy.isSameAccount(" ", "user-1"));
     }
 
@@ -25,8 +29,11 @@ public class AdminActionPolicyTest {
     public void rejectsSelfManagementAndInvalidIds() {
         assertFalse(AdminActionPolicy.canManageTarget("admin-1", "admin-1"));
         assertFalse(AdminActionPolicy.canManageTarget("admin-1", " admin-1"));
+        assertFalse(AdminActionPolicy.canManageTarget("admin-1", "admin-1 "));
         assertFalse(AdminActionPolicy.canManageTarget("admin-1", null));
+        assertFalse(AdminActionPolicy.canManageTarget("", "user-2"));
         assertFalse(AdminActionPolicy.canManageTarget(" ", "user-2"));
+        assertFalse(AdminActionPolicy.canManageTarget("admin-1", ""));
         assertFalse(AdminActionPolicy.canManageTarget("admin-1", "  "));
     }
 }
