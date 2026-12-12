@@ -28,11 +28,18 @@ public final class StepFitCloud {
     }
 
     public static void syncProfile(String name, String age, String gender, Result result) {
-        String id = uid();
-        if (id == null) { result.done(false, "Sign in to sync your profile."); return; }
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            result.done(false, "Sign in to sync your profile.");
+            return;
+        }
+        // Capture identity once so a sign-out/account switch cannot turn the
+        // second getCurrentUser() into a null dereference or mix account data.
+        String id = currentUser.getUid();
+        String email = currentUser.getEmail();
         Map<String,Object> data = new HashMap<>();
         data.put("uid", id);
-        data.put("email", FirebaseAuth.getInstance().getCurrentUser().getEmail());
+        data.put("email", email == null ? "" : email);
         data.put("name", name == null ? "" : name);
         data.put("age", age == null ? "" : age);
         data.put("gender", gender == null ? "" : gender);
@@ -137,6 +144,12 @@ public final class StepFitCloud {
         }
         isAdmin((allowed, message) -> {
             if (!allowed) { result.done(false, "Only an authorized admin can create challenges."); return; }
+            // The admin check is asynchronous. Do not attribute a challenge to
+            // the UID captured before a sign-out/account switch.
+            if (!AdminActionPolicy.isSameAccount(id, uid())) {
+                result.done(false, "Account changed. Please try again.");
+                return;
+            }
             Map<String,Object> data = new HashMap<>();
             data.put("name", name.trim());
             data.put("description", description == null ? "" : description.trim());
@@ -164,16 +177,36 @@ public final class StepFitCloud {
     public static void isAdmin(Result result) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) { result.done(false, "Sign in first."); return; }
+        final String requestedUid = user.getUid();
         user.getIdToken(true).addOnSuccessListener(token -> {
+            if (!AdminActionPolicy.isSameAccount(requestedUid, uid())) {
+                result.done(false, "Account changed. Please try again.");
+                return;
+            }
             Object admin = token.getClaims().get("admin");
-            result.done(Boolean.TRUE.equals(admin), Boolean.TRUE.equals(admin) ? "Admin access granted." : "Admin access denied.");
+            boolean allowed = Boolean.TRUE.equals(admin);
+            result.done(allowed, allowed ? "Admin access granted." : "Admin access denied.");
         }).addOnFailureListener(e -> result.done(false, e.getLocalizedMessage()));
     }
 
     public static void setUserBlocked(String targetUid, boolean blocked, Result result) {
+        final String adminUid = uid();
+        if (adminUid == null) {
+            result.done(false, "Sign in as an authorized admin.");
+            return;
+        }
+        if (!AdminActionPolicy.canManageTarget(adminUid, targetUid)) {
+            result.done(false, "A valid different user ID is required.");
+            return;
+        }
+        final String target = targetUid.trim();
         isAdmin((allowed, message) -> {
             if (!allowed) { result.done(false, message); return; }
-            DB.collection("users").document(targetUid).set(
+            if (!AdminActionPolicy.isSameAccount(adminUid, uid())) {
+                result.done(false, "Account changed. Please try again.");
+                return;
+            }
+            DB.collection("users").document(target).set(
                 java.util.Collections.singletonMap("blocked", blocked),
                 com.google.firebase.firestore.SetOptions.merge())
               .addOnSuccessListener(v -> result.done(true, blocked ? "User blocked." : "User unblocked."))
