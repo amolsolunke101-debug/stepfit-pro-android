@@ -17,8 +17,18 @@ final class AdminActionPolicy {
     }
 
     private static boolean isPresent(String value) {
-        // Reject malformed identifiers with surrounding whitespace instead of
-        // silently normalizing an opaque Firebase UID.
-        return value != null && !value.isEmpty() && value.equals(value.trim());
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        // String.trim() only handles a limited ASCII range. Reject Unicode
+        // whitespace too, rather than accepting visually blank/malformed IDs.
+        for (int offset = 0; offset < value.length();) {
+            int codePoint = value.codePointAt(offset);
+            if (Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)) {
+                return false;
+            }
+            offset += Character.charCount(codePoint);
+        }
+        return true;
     }
 }
