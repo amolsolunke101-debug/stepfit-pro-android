@@ -5,8 +5,7 @@ final class AdminActionPolicy {
     private AdminActionPolicy() {}
 
     static boolean isSameAccount(String expectedUid, String currentUid) {
-        // Firebase UIDs are opaque identifiers: compare them exactly. Trimming
-        // before comparison could make two distinct malformed values collide.
+        // Firebase UIDs are opaque identifiers: compare them exactly.
         return isPresent(expectedUid) && isPresent(currentUid)
                 && expectedUid.equals(currentUid);
     }
@@ -17,17 +16,17 @@ final class AdminActionPolicy {
     }
 
     private static boolean isPresent(String value) {
-        if (value == null || value.isEmpty()) {
-            return false;
-        }
-        // String.trim() only handles a limited ASCII range. Reject Unicode
-        // whitespace too, rather than accepting visually blank/malformed IDs.
+        if (value == null || value.isEmpty()) return false;
+        // Reject whitespace, control characters and invisible format characters
+        // instead of normalizing opaque identifiers before security decisions.
         for (int offset = 0; offset < value.length();) {
-            int codePoint = value.codePointAt(offset);
-            if (Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)) {
+            int cp = value.codePointAt(offset);
+            int type = Character.getType(cp);
+            if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)
+                    || Character.isISOControl(cp) || type == Character.FORMAT) {
                 return false;
             }
-            offset += Character.charCount(codePoint);
+            offset += Character.charCount(cp);
         }
         return true;
     }
