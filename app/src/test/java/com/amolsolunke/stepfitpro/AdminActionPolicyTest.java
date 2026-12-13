@@ -12,8 +12,11 @@ public class AdminActionPolicyTest {
         assertFalse(AdminActionPolicy.isSameAccount("user-1", " user-1"));
         assertFalse(AdminActionPolicy.isSameAccount(" user-1", "user-1"));
         assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1 "));
-        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1\t"));
-        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1\n"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1\\t"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-1\\n"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-\\u00A01"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-1", "user-\\u20031"));
+        assertFalse(AdminActionPolicy.isSameAccount("user-\\u200B1", "user-\\u200B1"));
         assertFalse(AdminActionPolicy.isSameAccount(null, "user-1"));
         assertFalse(AdminActionPolicy.isSameAccount("user-1", null));
         assertFalse(AdminActionPolicy.isSameAccount("", "user-1"));
