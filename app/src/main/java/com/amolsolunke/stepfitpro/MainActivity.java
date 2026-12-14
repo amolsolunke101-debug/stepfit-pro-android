@@ -311,7 +311,17 @@ public class MainActivity extends Activity {
             registerReceiver(stepsReceiver, filter);
         }
         receiverRegistered = true;
-        if (content != null) showPage(page);
+        if (content != null) {
+            // Re-check runtime permission whenever the app returns to the foreground.
+            // If the user granted Activity Recognition in system Settings after a
+            // denial, restartStepService re-registers the sensor without requiring
+            // an app reinstall or an additional navigation action.
+            if (Build.VERSION.SDK_INT < 29 ||
+                    checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) {
+                startStepService();
+            }
+            showPage(page);
+        }
     }
 
     @Override
