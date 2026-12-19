@@ -107,6 +107,11 @@ public class MainActivity extends Activity {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
 
+    private boolean isSameSignedInAccount(String expectedUid) {
+        com.google.firebase.auth.FirebaseUser current = auth == null ? null : auth.getCurrentUser();
+        return current != null && AdminActionPolicy.isSameAccount(expectedUid, current.getUid());
+    }
+
     private int dp(float v) {
         return (int) (v * getResources().getDisplayMetrics().density + .5f);
     }
@@ -306,7 +311,17 @@ public class MainActivity extends Activity {
             registerReceiver(stepsReceiver, filter);
         }
         receiverRegistered = true;
-        if (content != null) showPage(page);
+        if (content != null) {
+            // Re-check runtime permission whenever the app returns to the foreground.
+            // If the user granted Activity Recognition in system Settings after a
+            // denial, restartStepService re-registers the sensor without requiring
+            // an app reinstall or an additional navigation action.
+            if (Build.VERSION.SDK_INT < 29 ||
+                    checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) {
+                startStepService();
+            }
+            showPage(page);
+        }
     }
 
     @Override
@@ -555,6 +570,24 @@ public class MainActivity extends Activity {
                 getSteps()*prefs.getFloat("weight",70f)*0.0004, (ok,message) -> runOnUiThread(() -> Toast.makeText(this,message,Toast.LENGTH_LONG).show()));
         });
         content.addView(syncButton, lp(-1, 50));
+        // Show administrator tools only after a refreshed Firebase custom claim.
+        if (auth != null && auth.getCurrentUser() != null) {
+            final String adminCheckUid = auth.getCurrentUser().getUid();
+            StepFitCloud.isAdmin((allowed, message) -> runOnUiThread(() -> {
+                if (!allowed || isFinishing() || !isSameSignedInAccount(adminCheckUid)
+                        || content == null || page != 4 || content.indexOfChild(syncButton) < 0) return;
+                Button adminButton = new Button(this);
+                adminButton.setText("Admin Panel");
+                adminButton.setOnClickListener(v -> {
+                    if (isSameSignedInAccount(adminCheckUid)) {
+                        startActivity(new Intent(this, AdminActivity.class));
+                    } else {
+                        Toast.makeText(this, "Please sign in again.", Toast.LENGTH_LONG).show();
+                    }
+                });
+                content.addView(adminButton, content.indexOfChild(syncButton) + 1, lp(-1, 50));
+            }));
+        }
         if (auth != null && auth.getCurrentUser() != null) {
             TextView account = text("Signed in: " + auth.getCurrentUser().getEmail(), 13, Color.WHITE, false);
             content.addView(account, lp(-1, 44));
