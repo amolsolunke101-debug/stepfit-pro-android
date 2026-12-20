@@ -32,12 +32,33 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
+      - name: Verify private backup exclusions
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'android:fullBackupContent="@xml/backup_rules"' app/src/main/AndroidManifest.xml
+          grep -Fq 'android:dataExtractionRules="@xml/data_extraction_rules"' app/src/main/AndroidManifest.xml
+          grep -Fq '<exclude domain="sharedpref" path="StepFitData.xml" />' app/src/main/res/xml/backup_rules.xml
+          test "$(grep -Fc '<exclude domain="sharedpref" path="StepFitData.xml" />' app/src/main/res/xml/data_extraction_rules.xml)" -eq 2
+          echo "Legacy, cloud-backup, and device-transfer exclusions are present."
+
+      - name: Run Android lint
+        run: gradle lintDebug
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest
+
+      - name: Build debug APK
         run: gradle assembleDebug
 
-      - name: Upload APK
+      - name: Compile unsigned release APK
+        run: gradle assembleRelease
+
+      - name: Upload debug and unsigned release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: StepFit-PRO-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: StepFit-PRO-APKs
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/*.apk
           if-no-files-found: error
