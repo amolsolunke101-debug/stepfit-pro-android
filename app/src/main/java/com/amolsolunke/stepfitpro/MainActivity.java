@@ -3,6 +3,7 @@ package com.amolsolunke.stepfitpro;
 import android.Manifest;
 import android.app.*;
 import android.content.*;
+import androidx.core.content.ContextCompat;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -298,11 +299,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         IntentFilter filter = new IntentFilter("com.amolsolunke.stepfitpro.STEPS_UPDATED");
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(stepsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(stepsReceiver, filter);
-        }
+        ContextCompat.registerReceiver(this, stepsReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         receiverRegistered = true;
         if (content != null) showPage(page);
     }
