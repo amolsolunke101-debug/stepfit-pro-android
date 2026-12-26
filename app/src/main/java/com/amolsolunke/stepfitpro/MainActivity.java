@@ -437,7 +437,7 @@ public class MainActivity extends Activity {
     private void showProgress() {
         int steps = getSteps(); int goal = prefs.getInt("goal", 0);
         addCard(t(27), String.format(Locale.US, "%,d", steps));
-        addCard(t(26), goal <= 0 ? "No goal set" : Math.min(100, steps * 100 / Math.max(1, goal)) + "%");
+        addCard(t(26), goal <= 0 ? "No goal set" : (int) Math.min(100L, (long) steps * 100L / Math.max(1, goal)) + "%");
         int total = 0, highest = 0;
         for (int i = 0; i < 7; i++) {
             String date = dateMinus(i);
