@@ -5,9 +5,10 @@ final class ProgressMath {
     private ProgressMath() { }
 
     /** Returns a bounded whole-number percentage; a non-positive goal means no goal. */
-    static int goalPercent(long steps, long goal) {
-        if (goal <= 0L || steps <= 0L) return 0;
+    static int goalPercent(int steps, int goal) {
+        if (goal <= 0 || steps <= 0) return 0;
         if (steps >= goal) return 100;
-        return (int) ((steps * 100L) / goal);
+        // Widen before multiplying: Integer.MAX_VALUE * 100 overflows an int.
+        return (int) (((long) steps * 100L) / goal);
     }
 }
