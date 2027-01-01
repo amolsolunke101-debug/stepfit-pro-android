@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
+import androidx.core.content.ContextCompat;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import com.google.firebase.auth.FirebaseAuth;
@@ -298,11 +299,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         IntentFilter filter = new IntentFilter("com.amolsolunke.stepfitpro.STEPS_UPDATED");
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(stepsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(stepsReceiver, filter);
-        }
+        ContextCompat.registerReceiver(this, stepsReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         receiverRegistered = true;
         if (content != null) showPage(page);
     }
@@ -437,7 +434,7 @@ public class MainActivity extends Activity {
     private void showProgress() {
         int steps = getSteps(); int goal = prefs.getInt("goal", 0);
         addCard(t(27), String.format(Locale.US, "%,d", steps));
-        addCard(t(26), goal <= 0 ? "No goal set" : Math.min(100, steps * 100 / Math.max(1, goal)) + "%");
+        addCard(t(26), goal <= 0 ? "No goal set" : ProgressMath.goalPercent(steps, goal) + "%");
         int total = 0, highest = 0;
         for (int i = 0; i < 7; i++) {
             String date = dateMinus(i);
