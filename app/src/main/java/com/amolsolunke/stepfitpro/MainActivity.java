@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
+import androidx.core.content.ContextCompat;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import com.google.firebase.auth.FirebaseAuth;
@@ -298,11 +299,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         IntentFilter filter = new IntentFilter("com.amolsolunke.stepfitpro.STEPS_UPDATED");
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(stepsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(stepsReceiver, filter);
-        }
+        ContextCompat.registerReceiver(this, stepsReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         receiverRegistered = true;
         if (content != null) showPage(page);
     }
